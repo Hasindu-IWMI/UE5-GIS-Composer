@@ -1,0 +1,272 @@
+/* ═══════════════════════════════════════════════════════════
+   UE5 Terrain Tool — Stylesheet (v2.1)
+   ═══════════════════════════════════════════════════════════ */
+
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#0f1117;color:#e1e4e8;overflow:hidden;height:100vh;display:flex;flex-direction:column}
+
+/* ─── Top bar ─────────────────────────────────────── */
+.topbar{background:#161b22;border-bottom:1px solid #30363d;padding:8px 16px;display:flex;align-items:center;gap:12px;flex-shrink:0;z-index:10}
+.topbar h1{font-size:14px;font-weight:600;color:#58a6ff;white-space:nowrap}
+.topbar .sep{width:1px;height:20px;background:#30363d}
+.badge{font-size:11px;padding:2px 8px;border-radius:10px;font-weight:500}
+.badge-green{background:#1b4332;color:#52c41a;border:1px solid #2d6a4f}
+.topbar .hint{font-size:12px;color:#8b949e;margin-left:auto}
+
+.layer-toggle{display:flex;gap:4px;margin-left:8px}
+.layer-btn{background:#21262d;border:1px solid #30363d;color:#8b949e;padding:3px 10px;border-radius:12px;cursor:pointer;font-size:11px;font-weight:500;transition:all .15s;white-space:nowrap}
+.layer-btn:hover{border-color:#58a6ff;color:#c9d1d9}
+.layer-btn.active{background:#1c2333;border-color:#58a6ff;color:#58a6ff}
+.layer-btn.sat-active{background:#1b2a1b;border-color:#52c41a;color:#52c41a}
+.layer-btn.hot-active{background:#2d1b1b;border-color:#e85d4a;color:#e85d4a}
+
+/* ─── Layout ──────────────────────────────────────── */
+.main{display:flex;flex:1;overflow:hidden}
+#map{flex:1;min-width:0}
+.leaflet-container{background:#1a1e2e!important}
+
+/* ─── Sidebar ─────────────────────────────────────── */
+.sidebar{width:360px;background:#161b22;border-left:1px solid #30363d;display:flex;flex-direction:column;overflow-y:auto;flex-shrink:0}
+
+/* ─── Sections (collapsible) ─────────────────────── */
+.section{border-bottom:1px solid #30363d}
+
+.section h2{
+  font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:#8b949e;
+  font-weight:600;display:flex;align-items:center;gap:6px;
+  margin:0;padding:12px 16px;cursor:pointer;user-select:none;
+  transition:color .15s;
+}
+.section h2:hover{color:#c9d1d9}
+
+.sec-icon{font-size:13px;opacity:0.7;width:18px;text-align:center;flex-shrink:0}
+.chevron{margin-left:auto;font-size:10px;transition:transform 0.2s ease;color:#6e7681;flex-shrink:0}
+
+.section-body{padding:0 16px 14px 16px;overflow:hidden}
+.section.collapsed .section-body{display:none}
+.section.collapsed .chevron{transform:rotate(-90deg)}
+
+.section-tag{font-size:9px;padding:1px 5px;border-radius:3px;text-transform:none;letter-spacing:0;font-weight:500}
+.tag-free{background:#1b4332;color:#52c41a;border:1px solid #2d6a4f}
+.tag-premium{background:#1a1a3a;color:#a78bfa;border:1px solid #4c3a8a}
+.tag-osm{background:#1a2332;color:#79c0ff;border:1px solid #1f3a5f}
+.tag-power{background:#2a1a00;color:#f0a500;border:1px solid #4a3520}
+.tag-hot{background:#2d1b1b;color:#e85d4a;border:1px solid #5c2a2a}
+
+/* ─── Inputs ──────────────────────────────────────── */
+.input-row{display:flex;gap:8px;margin-bottom:8px}
+.input-group{flex:1}
+.input-group label{display:block;font-size:11px;color:#8b949e;margin-bottom:3px}
+.input-group input,.input-group select{width:100%;background:#0d1117;border:1px solid #30363d;color:#e1e4e8;padding:6px 8px;border-radius:4px;font-size:13px;font-family:monospace}
+.input-group input:focus{outline:none;border-color:#58a6ff}
+
+/* ─── Dims / Scales ───────────────────────────────── */
+.dims{background:#0d1117;border:1px solid #30363d;border-radius:6px;padding:10px 12px;margin-top:8px}
+.dims-row{display:flex;justify-content:space-between;align-items:center;padding:3px 0;font-size:12px}
+.dims-row .k{color:#8b949e}
+.dims-row .v{color:#e1e4e8;font-family:monospace;font-weight:600}
+.dims-row .v.highlight{color:#58a6ff}
+.dims-row .v.green{color:#52c41a}
+.dims-row .v.warn{color:#f0a500}
+.dims-row .v.bad{color:#f85149}
+.dims-divider{border-top:1px solid #30363d;margin:6px 0}
+
+.scales-box{background:#0d1117;border:1px solid #1b4332;border-radius:6px;padding:12px;margin-top:8px}
+.scales-box h3{font-size:11px;color:#52c41a;text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px}
+.scale-row{display:flex;justify-content:space-between;padding:4px 0;font-size:13px;font-family:monospace}
+.scale-row .label{color:#8b949e}
+.scale-row .val{color:#52c41a;font-weight:700}
+
+/* ─── UE / Sat size buttons ───────────────────────── */
+.ue-sizes,.sat-sizes{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.ue-size-btn{background:#21262d;border:1px solid #30363d;color:#8b949e;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:11px;font-family:monospace;transition:all .15s}
+.ue-size-btn:hover{border-color:#58a6ff;color:#c9d1d9}
+.ue-size-btn.active{background:#1c2333;border-color:#58a6ff;color:#58a6ff;font-weight:600}
+.sat-size-btn{background:#21262d;border:1px solid #30363d;color:#8b949e;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:11px;font-family:monospace;transition:all .15s}
+.sat-size-btn:hover{border-color:#52c41a;color:#c9d1d9}
+.sat-size-btn.active{background:#1b2e1b;border-color:#52c41a;color:#52c41a;font-weight:600}
+
+/* ─── Tile info ───────────────────────────────────── */
+.tile-info{background:#0d1117;border:1px solid #30363d;border-radius:4px;padding:8px 10px;margin-bottom:8px;font-size:11px}
+.tile-row{display:flex;justify-content:space-between;padding:2px 0}
+.tile-row .k{color:#8b949e}
+.tile-row .v{font-family:monospace;color:#c9d1d9;font-weight:600}
+.tile-row .v.ok{color:#52c41a}
+.tile-row .v.warn{color:#f0a500}
+.tile-row .v.bad{color:#f85149}
+.tile-info-divider{border-top:1px solid #30363d;margin:5px 0}
+
+/* ─── Source toggle ───────────────────────────────── */
+.source-toggle{display:flex;gap:4px;margin-bottom:10px}
+.src-btn{flex:1;background:#21262d;border:1px solid #30363d;color:#8b949e;padding:5px 6px;border-radius:4px;cursor:pointer;font-size:11px;font-weight:500;text-align:center;transition:all .15s}
+.src-btn:hover{border-color:#52c41a;color:#c9d1d9}
+.src-btn.active{background:#1b2e1b;border-color:#52c41a;color:#52c41a}
+.src-btn .src-name{font-weight:600}
+.src-btn .src-sub{font-size:10px;color:#8b949e;display:block;margin-top:1px}
+
+/* ─── Mapbox field ────────────────────────────────── */
+.mapbox-field{display:none;margin-bottom:8px}
+.mapbox-field.visible{display:block}
+.mapbox-field input{width:100%;background:#0d1117;border:1px solid #30363d;color:#e1e4e8;padding:6px 8px;border-radius:4px;font-size:12px;font-family:monospace}
+.mapbox-field label{display:block;font-size:11px;color:#8b949e;margin-bottom:3px}
+
+/* ─── DEM source radios ──────────────────────────── */
+.dem-options{display:flex;flex-direction:column;gap:4px}
+.dem-opt{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:4px;cursor:pointer;font-size:12px;transition:background .15s}
+.dem-opt:hover{background:#21262d}
+.dem-opt input{accent-color:#58a6ff}
+.dem-opt .name{color:#e1e4e8;font-weight:500}
+.dem-opt .res{color:#8b949e;font-size:11px}
+.dem-rec{font-size:9px;background:#1b4332;color:#52c41a;padding:1px 5px;border-radius:3px;margin-left:4px}
+
+/* ─── Action buttons ──────────────────────────────── */
+.action-btn{display:block;width:100%;padding:10px;border:1px solid #30363d;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;transition:all .15s;margin-top:8px;text-align:center}
+.action-btn:hover{filter:brightness(1.2)}
+.action-btn.primary{background:#1f6feb;border-color:#388bfd;color:#fff}
+.action-btn.secondary{background:#21262d;border-color:#30363d;color:#c9d1d9}
+.action-btn.success{background:#1b4332;border-color:#2d6a4f;color:#52c41a}
+.action-btn.osm-btn{background:#1a2332;border-color:#1f3a5f;color:#79c0ff}
+.action-btn.osm-btn:hover{background:#1f3a5f;border-color:#58a6ff;color:#c9d1d9}
+.action-btn.hot-btn{background:#3d2222;border-color:#5c2a2a;color:#e85d4a}
+.action-btn.hot-btn:hover{background:#5c2a2a;border-color:#e85d4a;color:#fff}
+
+/* ─── Download link ───────────────────────────────── */
+.download-link{display:inline-block;padding:4px 10px;background:#1b4332;border:1px solid #2d6a4f;border-radius:4px;color:#52c41a;text-decoration:none;font-size:12px;font-weight:500;margin-top:4px}
+.download-link:hover{background:#2d6a4f}
+
+/* ─── API key input ───────────────────────────────── */
+.api-key-field{margin-bottom:8px}
+.api-key-field input{width:100%;background:#0d1117;border:1px solid #30363d;color:#e1e4e8;padding:6px 8px;border-radius:4px;font-size:12px;font-family:monospace}
+.api-key-field input:focus{outline:none;border-color:#58a6ff}
+.api-key-field label{display:block;font-size:11px;color:#8b949e;margin-bottom:3px}
+
+/* ─── Map overlays ────────────────────────────────── */
+.coord-display{position:absolute;bottom:8px;left:8px;z-index:1000;background:rgba(13,17,23,.85);padding:4px 10px;border-radius:4px;font-size:11px;font-family:monospace;color:#8b949e;pointer-events:none}
+.zoom-badge{position:absolute;top:8px;right:8px;z-index:1000;background:rgba(13,17,23,.9);border:1px solid #30363d;padding:4px 10px;border-radius:4px;font-size:11px;font-family:monospace;color:#8b949e;pointer-events:none}
+.zoom-badge span{color:#e1e4e8}
+
+/* ─── OSM output info box ─────────────────────────── */
+.osm-output-info{background:#0d1117;border:1px solid #21262d;border-radius:4px;padding:8px 10px;margin-top:8px}
+
+/* ─── Road network type toggle ────────────────────── */
+.road-net-toggle{display:flex;gap:4px;margin-bottom:4px}
+.road-net-opt{display:flex;align-items:center;gap:4px;padding:4px 10px;background:#21262d;border:1px solid #30363d;border-radius:4px;cursor:pointer;font-size:11px;color:#8b949e;transition:all .15s}
+.road-net-opt:hover{border-color:#79c0ff;color:#c9d1d9}
+.road-net-opt input{accent-color:#79c0ff;margin:0}
+.road-net-opt input:checked + span{color:#79c0ff;font-weight:600}
+
+/* ─── Road filter checkboxes ──────────────────────── */
+.road-filter-grid{display:flex;flex-direction:column;gap:4px}
+.road-filter-opt{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:4px;cursor:pointer;font-size:12px;transition:background .15s}
+.road-filter-opt:hover{background:#21262d}
+.road-filter-opt input{accent-color:#79c0ff;margin:0}
+.road-filter-opt span:first-of-type{color:#e1e4e8;font-weight:500;min-width:55px}
+.road-filter-desc{color:#8b949e;font-size:10px}
+
+/* ─── OSM Tile Source Selector ────────────────────── */
+.osm-source-grid{display:flex;flex-direction:column;gap:4px}
+.osm-src-opt{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:4px;cursor:pointer;font-size:12px;transition:background .15s}
+.osm-src-opt:hover{background:#21262d}
+.osm-src-opt input{accent-color:#e85d4a;margin:0;flex-shrink:0}
+.osm-src-name{color:#e1e4e8;font-weight:500;min-width:130px}
+.osm-src-desc{color:#8b949e;font-size:10px}
+
+/* ─── OSM Tile Size Toggle ────────────────────────── */
+.osm-size-toggle{display:flex;gap:4px}
+.osm-size-opt{display:flex;align-items:center;gap:4px;padding:4px 12px;background:#21262d;border:1px solid #30363d;border-radius:4px;cursor:pointer;font-size:11px;font-family:monospace;color:#8b949e;transition:all .15s}
+.osm-size-opt:hover{border-color:#e85d4a;color:#c9d1d9}
+.osm-size-opt input{accent-color:#e85d4a;margin:0}
+.osm-size-opt input:checked + span{color:#e85d4a;font-weight:600}
+
+
+/* ─── UE Size Button Tiers ────────────────────────── */
+
+/* ─────────────────────────────────────────────────── */
+.ue-size-btn{position:relative;display:inline-flex;flex-direction:column;align-items:center;gap:1px;padding:5px 8px 4px}
+.ue-sub{font-size:8px;opacity:0.7;font-weight:400;letter-spacing:0}
+.ue-size-btn.ue-ok{border-color:#1b4332;color:#8b949e}
+.ue-size-btn.ue-ok:hover{border-color:#52c41a;color:#c9d1d9}
+.ue-size-btn.ue-ok.active{background:#0d1f0d;border-color:#52c41a;color:#52c41a}
+.ue-size-btn.ue-warn{border-color:#3d3200;color:#8b949e}
+.ue-size-btn.ue-warn:hover{border-color:#f0a500;color:#c9d1d9}
+.ue-size-btn.ue-warn.active{background:#1f1a00;border-color:#f0a500;color:#f0a500}
+.ue-size-btn.ue-bad{border-color:#3d1a1a;color:#555;cursor:not-allowed;opacity:0.5}
+.ue-size-btn.ue-bad:hover{border-color:#3d1a1a;color:#555;filter:none}
+.ue-size-btn.ue-bad.disabled{pointer-events:none}
+.ue-size-btn.ue-over{border-color:#1a1a3a;color:#8b949e}
+.ue-size-btn.ue-over:hover{border-color:#a78bfa;color:#c9d1d9}
+.ue-size-btn.ue-over.active{background:#1a1a2e;border-color:#a78bfa;color:#a78bfa}
+
+/* ─── Scale Badge (in scales-box header) ─────────── */
+.scale-badge{display:inline-block;font-size:9px;padding:2px 6px;border-radius:3px;margin-left:6px;font-weight:600;letter-spacing:.5px;border:1px solid;vertical-align:middle}
+
+/* ─── Scale Lock Bar ─────────────────────────────── */
+.scale-lock-bar{margin-bottom:10px}
+.scale-lock-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:4px;cursor:pointer;font-size:11px;font-weight:600;transition:all .2s;user-select:none;background:#21262d;border:1px solid #30363d;color:#8b949e}
+.scale-lock-btn:hover{border-color:#58a6ff;color:#c9d1d9}
+.scale-lock-btn.active{background:#0d2818;border-color:#2d6a4f;color:#52c41a}
+.lock-icon{font-size:13px}
+.scale-lock-hint{font-size:10px;color:#6e7681;line-height:1.4;margin-top:5px;padding-left:2px}
+
+/* ─── Snap Buttons ───────────────────────────────── */
+.scale-snap-row{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.snap-btn{display:block;width:100%;padding:6px 10px;border:1px dashed #f0a500;border-radius:4px;background:#1a1600;color:#f0a500;font-size:11px;font-weight:600;cursor:pointer;transition:all .15s;text-align:left}
+.snap-btn:hover{background:#2d2200;border-style:solid;color:#ffc107}
+.snap-btn-alt{border-color:#58a6ff;background:#0d1520;color:#58a6ff}
+.snap-btn-alt:hover{background:#152540;border-color:#79c0ff;color:#79c0ff}
+
+/* ─── Import Settings Card ───────────────────────── */
+.import-settings-card{margin-top:10px;background:#0a0f15;border:1px solid #1f3a5f;border-radius:6px;padding:10px 12px;position:relative;overflow:hidden}
+.import-settings-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,#1f3a5f,#58a6ff,#1f3a5f)}
+.import-title{font-size:9px;text-transform:uppercase;letter-spacing:.8px;color:#58a6ff;font-weight:700;margin-bottom:8px}
+.import-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;font-size:11px}
+.ik{color:#8b949e;font-weight:400}
+.iv{color:#e1e4e8;font-family:monospace;font-weight:600;text-align:right}
+.iv-scale{color:#52c41a}
+
+/* ─── Reference Table ────────────────────────────── */
+.ref-table{width:100%;border-collapse:collapse;font-size:11px}
+.ref-table th{text-align:left;padding:5px 6px;color:#8b949e;font-weight:600;border-bottom:1px solid #30363d;font-size:10px;text-transform:uppercase;letter-spacing:.3px}
+.ref-table td{padding:5px 6px;border-bottom:1px solid #21262d;color:#c9d1d9;font-family:monospace}
+.ref-table tr:hover{background:#1c2333}
+.ref-table tr.ref-active{background:#0d2818}
+.ref-table tr.ref-active td{color:#52c41a;font-weight:600}
+.ref-res{font-weight:600}
+.ref-native{color:#58a6ff!important;font-weight:700!important}
+.ref-config{color:#8b949e!important;font-size:10px!important}
+
+/* ─── Info tag ───────────────────────────────────── */
+.tag-info{background:#1a2332;color:#79c0ff;border:1px solid #1f3a5f}
+
+/* ─── NDVI Vegetation Styles ─────────────────────── */
+.tag-ndvi{background:#0a2e0a;color:#90EE90;border:1px solid #1b4332}
+
+.ndvi-btn{background:#0a2e0a;border-color:#1b4332;color:#90EE90}
+.ndvi-btn:hover{background:#1b4332;border-color:#52c41a;color:#c9d1d9}
+.ndvi-btn-alt{background:#1a1a2e;border-color:#2d2d5e;color:#a78bfa;font-size:12px;padding:8px}
+.ndvi-btn-alt:hover{background:#2d2d5e;border-color:#a78bfa;color:#fff}
+
+.ndvi-legend{background:#0d1117;border:1px solid #1b4332;border-radius:6px;padding:8px 10px}
+.ndvi-legend-title{font-size:9px;text-transform:uppercase;letter-spacing:.6px;color:#90EE90;font-weight:700;margin-bottom:6px}
+.ndvi-legend-row{display:flex;align-items:center;gap:6px;padding:2px 0;font-size:10px}
+.ndvi-swatch{width:14px;height:10px;border-radius:2px;flex-shrink:0;border:1px solid rgba(255,255,255,0.1)}
+.ndvi-range{color:#6e7681;font-family:monospace;min-width:72px;font-size:9px}
+.ndvi-label{color:#c9d1d9;font-weight:500}
+
+.ndvi-upload-row{margin-bottom:6px}
+.ndvi-file-input{width:100%;font-size:11px;color:#8b949e;padding:4px 0}
+.ndvi-file-input::file-selector-button{background:#21262d;border:1px solid #30363d;color:#c9d1d9;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:11px;margin-right:8px}
+.ndvi-file-input::file-selector-button:hover{background:#30363d;border-color:#58a6ff}
+
+/* ─── Bathymetry Styles ─────────────────────────── */
+.tag-bath{background:#0a1929;color:#58a6ff;border:1px solid #1f3a5f}
+
+.bath-btn{background:#0a1929;border-color:#1f3a5f;color:#58a6ff}
+.bath-btn:hover{background:#1f3a5f;border-color:#58a6ff;color:#c9d1d9}
+.bath-btn-preview{background:#21262d;border-color:#30363d;color:#8b949e;font-size:12px;padding:6px;margin-bottom:6px}
+.bath-btn-preview:hover{background:#30363d;border-color:#79c0ff;color:#79c0ff}
+
+.bath-prereq{background:#1a1600;border:1px solid #3d3200;border-radius:4px;padding:6px 10px;font-size:11px;color:#f0a500;line-height:1.4;display:flex;align-items:center;gap:6px}
+.bath-prereq.ready{background:#0d1f0d;border-color:#1b4332;color:#52c41a}
+
+.bath-profile-hint{background:#0d1117;border:1px solid #21262d;border-radius:4px;padding:6px 10px;margin-bottom:8px}

@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ title }}</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+  <link rel="stylesheet" href="/static/css/app.css"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+</head>
+<body>
+
+<!-- ─── Top Bar ──────────────────────────────────── -->
+<div class="topbar">
+  <h1>UE5 Terrain Tool</h1>
+  <div class="sep"></div>
+  <span class="badge badge-green">v2.2</span>
+  <div class="layer-toggle">
+    <div class="layer-btn active" id="btnOSM" onclick="setLayer('osm')">OSM</div>
+    <div class="layer-btn" id="btnSatellite" onclick="setLayer('satellite')">Satellite</div>
+    <div class="layer-btn" id="btnHybrid" onclick="setLayer('hybrid')">Hybrid</div>
+    <div class="layer-btn" id="btnHOT" onclick="setLayer('hot')">HOT</div>
+  </div>
+  <span class="hint">Click & drag on map to draw square AOI</span>
+</div>
+
+<!-- ─── Main Layout ──────────────────────────────── -->
+<div class="main">
+
+  <div id="map">
+    <div class="coord-display" id="coordDisplay">--</div>
+    <div class="zoom-badge">zoom <span id="zoomVal">3</span></div>
+  </div>
+
+  <div class="sidebar">
+
+    <!-- ═══ Bounding Box ═══ -->
+    <div class="section" data-section="bbox">
+      <h2 class="section-toggle" onclick="toggleSection('bbox')">
+        <span class="sec-icon">◎</span> Bounding Box <span class="chevron">▾</span>
+      </h2>
+      <div class="section-body">
+        <div class="input-row">
+          <div class="input-group"><label>Center Lat</label>
+            <input type="number" step="0.001" id="inCLat" value="7.000" onchange="updateFromInputs()"></div>
+          <div class="input-group"><label>Center Lon</label>
+            <input type="number" step="0.001" id="inCLon" value="80.250" onchange="updateFromInputs()"></div>
+        </div>
+        <div class="input-row">
+          <div class="input-group"><label>Side Length (km)</label>
+            <input type="number" step="0.001" min="0.1" max="200" id="inSideKm" value="2.016" onchange="updateFromInputs()"></div>
+        </div>
+        <div class="dims" id="dimsBox"></div>
+      </div>
+    </div>
+
+    <!-- ═══ UE5 Landscape ═══ -->
+    <div class="section" data-section="ue5">
+      <h2 class="section-toggle" onclick="toggleSection('ue5')">
+        <span class="sec-icon">▦</span> UE5 Landscape Size <span class="chevron">▾</span>
+      </h2>
+      <div class="section-body">
+        <div class="scale-lock-bar">
+          <div class="scale-lock-btn active" id="scaleLockToggle">
+            <span class="lock-icon">🔒</span>
+            <span class="lock-label">Scale Lock ON</span>
+          </div>
+          <div class="scale-lock-hint">
+            When ON, AOI auto-snaps to sizes that give Scale=100 in UE5.
+            This ensures actors (mannequin, meshes) are correctly sized.
+          </div>
+        </div>
+        <div class="ue-sizes" id="ueSizes"></div>
+        <div class="scales-box" id="scalesBox"></div>
+      </div>
+    </div>
+
+    <!-- ═══ UE5 Size Reference ═══ -->
+    <div class="section collapsed" data-section="ref">
+      <h2 class="section-toggle" onclick="toggleSection('ref')">
+        <span class="sec-icon">📐</span> UE5 Size Reference
+        <span class="section-tag tag-info">LOOKUP</span>
+        <span class="chevron">▾</span>
+      </h2>
+      <div class="section-body">
+        <div style="font-size:11px;color:#8b949e;margin-bottom:8px;line-height:1.5">
+          Native real-world sizes at <strong style="color:#52c41a">Scale = 100</strong> (1 quad = 1 meter).
+          Click a row to select that resolution.
+        </div>
+        <table class="ref-table">
+          <thead>
+            <tr>
+              <th>Resolution</th>
+              <th>Native km</th>
+              <th>Section / SPC</th>
+              <th>Components</th>
+            </tr>
+          </thead>
+          <tbody id="refTableBody"></tbody>
+        </table>
+        <div style="font-size:10px;color:#6e7681;margin-top:8px;line-height:1.5;padding:6px 8px;background:#0d1117;border-radius:4px;border:1px solid #21262d">
+          <strong style="color:#8b949e">Why Scale=100 matters:</strong>
+          UE5 defaults to 1 quad = 1cm. Scale=100 converts this to 1 quad = 1 meter,
+          matching Unreal's unit system. When Scale ≠ 100, actors (mannequin, buildings, etc.)
+          won't match the terrain's spatial scale — a mannequin may appear
+          to cover unrealistic ground area.
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ DEM ═══ -->
+    <div class="section" data-section="dem">
+      <h2 class="section-toggle" onclick="toggleSection('dem')">
+        <span class="sec-icon">▲</span> DEM Source & Processing <span class="chevron">▾</span>
+      </h2>
+      <div class="section-body">
+        <div class="dem-options">
+          <label class="dem-opt"><input type="radio" name="dem" value="COP30" checked>
+            <span class="name">Copernicus 30m</span><span class="dem-rec">REC</span></label>
+          <label class="dem-opt"><input type="radio" name="dem" value="NASADEM">
+            <span class="name">NASADEM 30m</span><span class="res">reprocessed SRTM</span></label>
+          <label class="dem-opt"><input type="radio" name="dem" value="SRTMGL1">
+            <span class="name">SRTM GL1 30m</span></label>
+        </div>
+        <div class="api-key-field" style="margin-top:10px">
+          <label>OpenTopography API Key</label>
+          <input type="password" id="apiKeyInput" placeholder="Enter key or set in .env">
+        </div>
+        <button class="action-btn primary" onclick="startDEMFetch()">Fetch DEM</button>
+        <div id="demProgress"></div>
+        <button class="action-btn secondary" onclick="startDEMProcess()" style="margin-top:6px">Process → UE5 Heightmap</button>
+        <div id="processProgress"></div>
+      </div>
+    </div>
+
+    <!-- ═══ Satellite ═══ -->
+    <div class="section" data-section="sat">
+      <h2 class="section-toggle" onclick="toggleSection('sat')">
+        <span class="sec-icon">🛰</span> Satellite Imagery
+        <span class="section-tag tag-free" id="satTag">FREE</span>
+        <span class="chevron">▾</span>
+      </h2>
+      <div class="section-body">
+        <div class="source-toggle">
+          <div class="src-btn active" id="srcESRI" onclick="setSatSource('esri')"><span class="src-name">ESRI</span><span class="src-sub">Free</span></div>
+          <div class="src-btn" id="srcMapbox" onclick="setSatSource('mapbox')"><span class="src-name">Mapbox</span><span class="src-sub">Premium</span></div>
+        </div>
+        <div class="mapbox-field" id="mapboxField">
+          <label>Mapbox Token</label><input type="password" id="mapboxToken" placeholder="pk.eyJ1...">
+        </div>
+        <div style="margin-bottom:8px">
+          <div style="font-size:11px;color:#8b949e;margin-bottom:4px">Output Resolution</div>
+          <div class="sat-sizes" id="satSizes"></div>
+        </div>
+        <div class="tile-info" id="tileInfo"></div>
+        <button class="action-btn success" onclick="startSatelliteFetch()">Fetch Satellite Imagery</button>
+        <div id="satProgress"></div>
+      </div>
+    </div>
+
+    <!-- ═══ OSM Tile Export (HOT / No-Label) ═══ -->
+    <div class="section" data-section="osmtiles">
+      <h2 class="section-toggle" onclick="toggleSection('osmtiles')">
+        <span class="sec-icon">🗺</span> OSM Tile Export
+        <span class="section-tag tag-hot">HOT</span>
+        <span class="chevron">▾</span>
+      </h2>
+      <div class="section-body">
+        <div style="font-size:11px;color:#8b949e;margin-bottom:10px;line-height:1.5">
+          Export stitched OSM tiles as high-res PNG. <strong>No-label</strong> variants
+          are ideal for UE5 PCG masks (road/building detection via color).
+        </div>
+
+        <div style="font-size:11px;color:#8b949e;margin-bottom:4px">Tile Source</div>
+        <div class="osm-source-grid">
+          <label class="osm-src-opt">
+            <input type="radio" name="osmTileSource" value="voyager_nolabels" checked>
+            <span class="osm-src-name">Voyager No Labels</span>
+            <span class="osm-src-desc">Colorful, no text — best for PCG</span>
+          </label>
+          <label class="osm-src-opt">
+            <input type="radio" name="osmTileSource" value="positron_nolabels">
+            <span class="osm-src-name">Positron No Labels</span>
+            <span class="osm-src-desc">Light/clean, no text</span>
+          </label>
+          <label class="osm-src-opt">
+            <input type="radio" name="osmTileSource" value="dark_nolabels">
+            <span class="osm-src-name">Dark No Labels</span>
+            <span class="osm-src-desc">High contrast dark</span>
+          </label>
+          <label class="osm-src-opt">
+            <input type="radio" name="osmTileSource" value="hot">
+            <span class="osm-src-name">OSM HOT</span>
+            <span class="osm-src-desc">Humanitarian style (has labels)</span>
+          </label>
+        </div>
+
+        
+        <div style="font-size:11px;color:#8b949e;margin-bottom:4px;margin-top:10px">Output Size</div>
+        <div class="osm-size-toggle">
+          <label class="osm-size-opt"><input type="radio" name="osmTileSize" value="505"><span>505</span></label>
+          <label class="osm-size-opt"><input type="radio" name="osmTileSize" value="1009"><span>1009</span></label>
+          <label class="osm-size-opt"><input type="radio" name="osmTileSize" value="2017" checked><span>2017</span></label>
+          <label class="osm-size-opt"><input type="radio" name="osmTileSize" value="4033"><span>4033</span></label>
+          <label class="osm-size-opt"><input type="radio" name="osmTileSize" value="8129"><span>8129</span></label>
+        </div>
+
+        <div class="osm-output-info" style="margin-top:8px">
+          <div style="font-size:10px;color:#6e7681;line-height:1.5">
+            <strong style="color:#8b949e">UE5:</strong> Import as texture → PCG mask for
+            procedural spawning. Pixel-aligned with heightmap.
+          </div>
+        </div>
+
+        <button class="action-btn hot-btn" onclick="startOSMTileExport()">Export OSM Tiles</button>
+        <div id="osmTileProgress"></div>
+      </div>
+    </div>
+
+    <!-- ═══ Buildings ═══ -->
+    <div class="section" data-section="buildings">
+      <h2 class="section-toggle" onclick="toggleSection('buildings')">
+        <span class="sec-icon">🏢</span> Building Footprints
+        <span class="section-tag tag-osm">OSM</span>
+        <span class="chevron">▾</span>
+      </h2>
+      <div class="section-body">
+        <div style="font-size:11px;color:#8b949e;margin-bottom:8px;line-height:1.5">
+          Extract buildings → UE5 PCG-ready CSV with position, rotation, dimensions, height.
+        </div>
+        <div class="input-row">
+          <div class="input-group"><label>Default Height (m)</label>
+            <input type="number" step="0.5" min="1" max="100" id="buildingDefaultHeight" value="5.0"></div>
+        </div>
+        <div class="osm-output-info">
+          <div style="font-size:10px;color:#6e7681;line-height:1.5">
+            <strong style="color:#8b949e">CSV:</strong> Name, OSM_ID, UE_X/Y/Z, Rotation, Width/Length/Height, Type<br>
+            <strong style="color:#8b949e">UE5:</strong> DataTable → PCG Spawner
+          </div>
+        </div>
+        <button class="action-btn osm-btn" onclick="startBuildingExtract()">Extract Buildings</button>
+        <div id="buildingProgress"></div>
+      </div>
+    </div>
+
+    <!-- ═══ Roads ═══ -->
+    <div class="section" data-section="roads">
+      <h2 class="section-toggle" onclick="toggleSection('roads')">
+        <span class="sec-icon">🛣</span> Road Network (Splines)
+        <span class="section-tag tag-osm">OSM</span>
+        <span class="chevron">▾</span>
+      </h2>
+      <div class="section-body">
+        <div style="font-size:11px;color:#8b949e;margin-bottom:8px;line-height:1.5">
+          Extract road spline points → UE5 Spline PCG CSV with metadata.
+        </div>
+        <div style="font-size:11px;color:#8b949e;margin-bottom:4px">Network Type</div>
+        <div class="road-net-toggle">
+          <label class="road-net-opt"><input type="radio" name="roadNetType" value="all" checked><span>All</span></label>
+          <label class="road-net-opt"><input type="radio" name="roadNetType" value="drive"><span>Drive</span></label>
+          <label class="road-net-opt"><input type="radio" name="roadNetType" value="walk"><span>Walk</span></label>
+          <label class="road-net-opt"><input type="radio" name="roadNetType" value="bike"><span>Bike</span></label>
+        </div>
+        <div style="font-size:11px;color:#8b949e;margin-bottom:4px;margin-top:8px">Filter</div>
+        <div class="road-filter-grid">
+          <label class="road-filter-opt"><input type="checkbox" name="roadFilter" value="major" checked>
+            <span>Major</span><span class="road-filter-desc">motorway, trunk, primary, secondary</span></label>
+          <label class="road-filter-opt"><input type="checkbox" name="roadFilter" value="minor" checked>
+            <span>Minor</span><span class="road-filter-desc">tertiary, residential</span></label>
+          <label class="road-filter-opt"><input type="checkbox" name="roadFilter" value="service" checked>
+            <span>Service</span><span class="road-filter-desc">driveways, parking</span></label>
+          <label class="road-filter-opt"><input type="checkbox" name="roadFilter" value="paths">
+            <span>Paths</span><span class="road-filter-desc">footway, cycleway</span></label>
+        </div>
+        <div class="osm-output-info" style="margin-top:8px">
+          <div style="font-size:10px;color:#6e7681;line-height:1.5">
+            <strong style="color:#8b949e">CSV:</strong> Name, SplineID, X/Y/Z, RoadType, Lanes, Width_CM<br>
+            <strong style="color:#8b949e">UE5:</strong> DataTable → Spline PCG
+          </div>
+        </div>
+        <button class="action-btn osm-btn" onclick="startRoadExtract()">Extract Roads</button>
+        <div id="roadProgress"></div>
+      </div>
+    </div>
+
+    <!-- ═══ Rivers / Waterways ═══ -->
+    <div class="section" data-section="rivers">
+      <h2 class="section-toggle" onclick="toggleSection('rivers')">
+        <span class="sec-icon">🌊</span> River Network (Splines)
+        <span class="section-tag tag-osm">OSM</span>
+        <span class="section-tag" style="background:#1a3a4a;color:#58a6ff">DEM</span>
+        <span class="chevron">▾</span>
+      </h2>
+      <div class="section-body">
+        <div style="font-size:11px;color:#8b949e;margin-bottom:8px;line-height:1.5">
+          Extract waterway splines with per-segment hydraulic attributes
+          (width, depth, slope) for Manning's equation.
+        </div>
+        <div style="font-size:11px;color:#8b949e;margin-bottom:4px">Waterway Types</div>
+        <div class="road-filter-grid">
+          <label class="road-filter-opt"><input type="checkbox" name="waterwayFilter" value="major" checked>
+            <span>Major</span><span class="road-filter-desc">river, canal, tidal</span></label>
+          <label class="road-filter-opt"><input type="checkbox" name="waterwayFilter" value="minor" checked>
+            <span>Minor</span><span class="road-filter-desc">stream, creek, brook</span></label>
+          <label class="road-filter-opt"><input type="checkbox" name="waterwayFilter" value="drainage">
+            <span>Drainage</span><span class="road-filter-desc">drain, ditch</span></label>
+        </div>
+        <div style="margin-top:8px">
+          <label style="font-size:11px;color:#c9d1d9;display:flex;align-items:center;gap:6px;cursor:pointer">
+            <input type="checkbox" id="riverDemAnalysis" checked style="accent-color:#58a6ff">
+            Sample DEM for depth &amp; slope (SRTM 30m)
+          </label>
+        </div>
+        <div style="margin-top:6px;display:flex;align-items:center;gap:8px">
+          <label style="font-size:11px;color:#8b949e;white-space:nowrap">Min segment length:</label>
+          <input type="number" id="riverMinLength" value="0" min="0" step="10"
+                 style="width:70px;background:#161b22;border:1px solid #30363d;color:#c9d1d9;
+                        border-radius:4px;padding:2px 6px;font-size:11px"> <span style="font-size:10px;color:#6e7681">m</span>
+        </div>
+        <div class="osm-output-info" style="margin-top:8px">
+          <div style="font-size:10px;color:#6e7681;line-height:1.6">
+            <strong style="color:#8b949e">Spline CSV:</strong> SplineID, X/Y/Z, Width, Depth, Slope, ManningN<br>
+            <strong style="color:#8b949e">Manning CSV:</strong> Per-river Q (m³/s), velocity, hydraulic radius<br>
+            <strong style="color:#8b949e">Equation:</strong> Q = (1/n) × A × R<sup>⅔</sup> × S<sup>½</sup><br>
+            <strong style="color:#8b949e">UE5:</strong> DataTable → Spline PCG / Water Blueprint
+          </div>
+        </div>
+        <button class="action-btn osm-btn" onclick="startRiverExtract()" style="background:linear-gradient(135deg,#0d3b66,#1a6b8a)">
+          Extract Rivers
+        </button>
+        <div id="riverProgress"></div>
+      </div>
+    </div>
+
+    <!-- ═══ Power Infrastructure ═══ -->
+    <div class="section" data-section="power">
+      <h2 class="section-toggle" onclick="toggleSection('power')">
+        <span class="sec-icon">⚡</span> Power Infrastructure
+        <span class="section-tag tag-power">OSM</span>
+        <span class="chevron">▾</span>
+      </h2>
+      <div class="section-body">
+        <div style="font-size:11px;color:#8b949e;margin-bottom:8px;line-height:1.5">
+          Extract electricity poles, transmission towers &amp; substations → UE5 PCG-ready CSV.
+        </div>
+        <div style="font-size:11px;color:#8b949e;margin-bottom:4px">Infrastructure Types</div>
+        <div class="road-filter-grid">
+          <label class="road-filter-opt"><input type="checkbox" name="powerFilter" value="pole" checked>
+            <span>Poles</span><span class="road-filter-desc">distribution poles (wood, concrete)</span></label>
+          <label class="road-filter-opt"><input type="checkbox" name="powerFilter" value="tower" checked>
+            <span>Towers</span><span class="road-filter-desc">HV transmission towers / pylons</span></label>
+          <label class="road-filter-opt"><input type="checkbox" name="powerFilter" value="substation" checked>
+            <span>Substations</span><span class="road-filter-desc">distribution &amp; transmission</span></label>
+        </div>
+        <div class="osm-output-info" style="margin-top:8px">
+          <div style="font-size:10px;color:#6e7681;line-height:1.5">
+            <strong style="color:#8b949e">CSV:</strong> Name, OSM_ID, InfraType, UE_X/Y/Z, Height, Material, Voltage<br>
+            <strong style="color:#8b949e">UE5:</strong> DataTable → PCG Spawner (mesh per InfraType)
+          </div>
+        </div>
+        <button class="action-btn osm-btn" onclick="startPowerExtract()" style="background:linear-gradient(135deg,#2a1a00,#4a3520)">
+          ⚡ Extract Power Infrastructure
+        </button>
+        <div id="powerProgress"></div>
+      </div>
+    </div>
+
+    <!-- ═══ NDVI Vegetation Map ═══ -->
+    <div class="section" data-section="ndvi">
+      <h2 class="section-toggle" onclick="toggleSection('ndvi')">
+        <span class="sec-icon">🌿</span> NDVI Vegetation Map
+        <span class="section-tag tag-ndvi">S2</span>
+        <span class="chevron">▾</span>
+      </h2>
+      <div class="section-body">
+        <div style="font-size:11px;color:#8b949e;margin-bottom:10px;line-height:1.5">
+          Generate NDVI vegetation maps from <strong style="color:#90EE90">Sentinel-2</strong>
+          satellite imagery (B04 Red + B08 NIR). Pixel-aligned with heightmap.
+        </div>
+
+        <!-- NDVI Legend -->
+        <div class="ndvi-legend">
+          <div class="ndvi-legend-title">NDVI CLASSIFICATION</div>
+          <div class="ndvi-legend-row"><span class="ndvi-swatch" style="background:#0A1929"></span><span class="ndvi-range">-1.0 to -0.1</span><span class="ndvi-label">Water</span></div>
+          <div class="ndvi-legend-row"><span class="ndvi-swatch" style="background:#4169E1"></span><span class="ndvi-range">-0.1 to 0.0</span><span class="ndvi-label">Bare Soil</span></div>
+          <div class="ndvi-legend-row"><span class="ndvi-swatch" style="background:#DC143C"></span><span class="ndvi-range">0.0 to 0.1</span><span class="ndvi-label">Barren / Urban</span></div>
+          <div class="ndvi-legend-row"><span class="ndvi-swatch" style="background:#FF8C00"></span><span class="ndvi-range">0.1 to 0.2</span><span class="ndvi-label">Sparse</span></div>
+          <div class="ndvi-legend-row"><span class="ndvi-swatch" style="background:#FFD700"></span><span class="ndvi-range">0.2 to 0.3</span><span class="ndvi-label">Some Veg</span></div>
+          <div class="ndvi-legend-row"><span class="ndvi-swatch" style="background:#90EE90"></span><span class="ndvi-range">0.3 to 0.4</span><span class="ndvi-label">Moderate</span></div>
+          <div class="ndvi-legend-row"><span class="ndvi-swatch" style="background:#32CD32"></span><span class="ndvi-range">0.4 to 0.5</span><span class="ndvi-label">Healthy</span></div>
+          <div class="ndvi-legend-row"><span class="ndvi-swatch" style="background:#228B22"></span><span class="ndvi-range">0.5 to 0.6</span><span class="ndvi-label">Dense</span></div>
+          <div class="ndvi-legend-row"><span class="ndvi-swatch" style="background:#006400"></span><span class="ndvi-range">0.6 to 0.8</span><span class="ndvi-label">Lush</span></div>
+          <div class="ndvi-legend-row"><span class="ndvi-swatch" style="background:#002800"></span><span class="ndvi-range">0.8 to 1.0</span><span class="ndvi-label">Deep Forest</span></div>
+        </div>
+
+        <!-- Source: OpenEO -->
+        <div style="font-size:11px;color:#8b949e;margin-bottom:4px;margin-top:10px">Source: Sentinel-2 via OpenEO</div>
+        <div class="input-row">
+          <div class="input-group"><label>Start Date</label>
+            <input type="date" id="ndviStartDate" value="2024-06-01"></div>
+          <div class="input-group"><label>End Date</label>
+            <input type="date" id="ndviEndDate" value="2024-09-01"></div>
+        </div>
+
+        <div style="font-size:11px;color:#8b949e;margin-bottom:4px">Cloud Masking</div>
+        <div class="road-net-toggle" style="margin-bottom:8px">
+          <label class="road-net-opt"><input type="radio" name="ndviCloudMask" value="none" checked><span>None</span></label>
+          <label class="road-net-opt"><input type="radio" name="ndviCloudMask" value="scl"><span>SCL Dilation</span></label>
+          <label class="road-net-opt"><input type="radio" name="ndviCloudMask" value="strict"><span>Strict</span></label>
+        </div>
+        <div style="font-size:10px;color:#6e7681;margin-bottom:8px;line-height:1.4">
+          <strong style="color:#52c41a">None:</strong> Most reliable — works everywhere (recommended).<br>
+          <strong style="color:#8b949e">SCL Dilation:</strong> Remove clouds using Sentinel-2 scene classification.<br>
+          <strong style="color:#8b949e">Strict:</strong> Aggressive cloud filtering — may remove valid pixels in arid areas.
+        </div>
+
+        <button class="action-btn ndvi-btn" onclick="startNDVIFetch()">Fetch Sentinel-2 & Compute NDVI</button>
+
+        <!-- Source: Upload -->
+        <div style="font-size:11px;color:#8b949e;margin-bottom:4px;margin-top:12px;border-top:1px solid #21262d;padding-top:10px">
+          Or upload a Sentinel-2 GeoTIFF (B04 + B08 bands)
+        </div>
+        <div class="ndvi-upload-row">
+          <input type="file" id="sentinel2FileInput" accept=".tif,.tiff" class="ndvi-file-input">
+        </div>
+        <button class="action-btn ndvi-btn-alt" onclick="startNDVIFromUpload()">Process Uploaded File</button>
+
+        <!-- Outputs info -->
+        <div class="osm-output-info" style="margin-top:10px">
+          <div style="font-size:10px;color:#6e7681;line-height:1.5">
+            <strong style="color:#90EE90">Colored:</strong> Discrete NDVI map → UE5 Material / PCG mask<br>
+            <strong style="color:#90EE90">Grayscale:</strong> Weight map → Landscape Layer blend<br>
+            <strong style="color:#90EE90">Class ID:</strong> Categorical (0-9) → PCG spawning rules
+          </div>
+        </div>
+
+        <div id="ndviProgress"></div>
+      </div>
+    </div>
+
+    <!-- ═══ Bathymetry Merge ═══ -->
+    <div class="section collapsed" data-section="bathymetry">
+      <h2 class="section-toggle" onclick="toggleSection('bathymetry')">
+        <span class="sec-icon">🌊</span> Bathymetry Merge
+        <span class="section-tag tag-bath">WATER</span>
+        <span class="chevron">▾</span>
+      </h2>
+      <div class="section-body">
+        <div style="font-size:11px;color:#8b949e;margin-bottom:10px;line-height:1.5">
+          Carve riverbeds and lakebeds into the DEM heightmap using
+          <strong style="color:#79c0ff">OSM water polygons</strong>.
+          Smooth bank blending prevents cliff artifacts in UE5.
+        </div>
+
+        <!-- Prerequisite notice -->
+        <div class="bath-prereq" id="bathPrereq">
+          <span style="color:#f0a500">⚠</span> Process a DEM first (above) before merging bathymetry.
+        </div>
+
+        <!-- Depth Estimation -->
+        <div style="font-size:11px;color:#8b949e;margin-bottom:4px;margin-top:8px">Depth Estimation</div>
+        <div class="road-net-toggle" style="margin-bottom:8px">
+          <label class="road-net-opt"><input type="radio" name="bathMode" value="synthetic" checked><span>Synthetic</span></label>
+          <label class="road-net-opt"><input type="radio" name="bathMode" value="upload"><span>Survey Points</span></label>
+        </div>
+        <div style="font-size:10px;color:#6e7681;margin-bottom:8px;line-height:1.4">
+          <strong style="color:#79c0ff">Synthetic:</strong> Estimates depth from water body geometry (width → depth).<br>
+          <strong style="color:#8b949e">Survey:</strong> Upload CSV/GeoJSON with real bathymetry measurements.
+        </div>
+
+        <!-- Upload section (hidden by default) -->
+        <div id="bathUploadSection" style="display:none">
+          <div style="font-size:11px;color:#8b949e;margin-bottom:4px;border-top:1px solid #21262d;padding-top:8px">
+            Upload bathymetry points (CSV or GeoJSON)
+          </div>
+          <div class="ndvi-upload-row">
+            <input type="file" id="bathFileInput" accept=".csv,.geojson,.json" class="ndvi-file-input">
+          </div>
+          <div class="input-row">
+            <div class="input-group"><label>Depth Column</label>
+              <input type="text" id="bathDepthCol" value="depth" style="font-size:11px"></div>
+            <div class="input-group"><label>Interpolation</label>
+              <select id="bathInterp" style="font-size:11px">
+                <option value="cubic" selected>Cubic</option>
+                <option value="linear">Linear</option>
+                <option value="nearest">Nearest</option>
+              </select></div>
+          </div>
+        </div>
+
+        <!-- Parameters -->
+        <div style="font-size:11px;color:#8b949e;margin-bottom:4px;margin-top:8px">Parameters</div>
+        <div class="input-row">
+          <div class="input-group"><label>Blend Width (m)</label>
+            <input type="number" step="1" min="1" max="100" id="bathBlendWidth" value="10"></div>
+          <div class="input-group"><label>Depth Power</label>
+            <input type="number" step="0.1" min="0.5" max="4" id="bathDepthPower" value="1.5"></div>
+        </div>
+        <div class="input-row">
+          <div class="input-group"><label>Max Depth (m) — blank=auto</label>
+            <input type="number" step="0.5" min="0.5" max="100" id="bathMaxDepth" placeholder="auto"></div>
+        </div>
+
+        <!-- Depth profile hint -->
+        <div class="bath-profile-hint">
+          <div style="font-size:9px;color:#6e7681;line-height:1.5">
+            <strong style="color:#8b949e">Power 1.0</strong> = linear slope &nbsp;
+            <strong style="color:#8b949e">1.5</strong> = natural &nbsp;
+            <strong style="color:#8b949e">2.0+</strong> = steep banks
+          </div>
+        </div>
+
+        <!-- Water Preview -->
+        <button class="action-btn bath-btn-preview" onclick="startWaterPreview()">Preview Water Mask</button>
+        <div id="bathPreviewProgress"></div>
+
+        <!-- Merge -->
+        <button class="action-btn bath-btn" onclick="startBathymetryMerge()">Merge Bathymetry into DEM</button>
+
+        <!-- Outputs info -->
+        <div class="osm-output-info" style="margin-top:10px">
+          <div style="font-size:10px;color:#6e7681;line-height:1.5">
+            <strong style="color:#79c0ff">Heightmap:</strong> Merged 16-bit PNG (replaces base heightmap)<br>
+            <strong style="color:#79c0ff">Water mask:</strong> Binary PNG → UE5 material water/land switch<br>
+            <strong style="color:#79c0ff">GeoTIFF:</strong> Float32 for GIS verification
+          </div>
+        </div>
+
+        <div id="bathProgress"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script type="module" src="/static/js/app.js"></script>
+</body>
+</html>
