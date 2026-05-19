@@ -1,8 +1,7 @@
-# Kelani Terrain Tool
+# UE5 GIS Composer
 
 **Modular web tool for DEM → UE5 heightmap conversion, satellite imagery export, and OSM city data extraction (buildings, roads, power infrastructure) for Unreal Engine 5 PCG.**
 
-Built for the IWMI Flood Simulation Project — Kelani River Basin, Sri Lanka.
 
 ## Architecture
 
@@ -21,7 +20,7 @@ FastAPI (backend)  ←→  REST API  ←→  Leaflet + Vanilla JS (frontend)
 ## Project Structure
 
 ```
-kelani-terrain-tool/
+ue5-gis/
 ├── app/
 │   ├── __init__.py
 │   ├── main.py                  # FastAPI app entry point
@@ -68,7 +67,7 @@ kelani-terrain-tool/
 │   ├── test_dem_service.py
 │   └── test_ue5_service.py
 ├── scripts/
-│   └── kelani_dem_to_ue.py      # Original CLI (still works standalone)
+│   └── dem_to_ue.py      # Original CLI (still works standalone)
 ├── data/
 │   ├── uploads/                 # User-uploaded DEMs
 │   └── outputs/                 # Generated heightmaps & textures
